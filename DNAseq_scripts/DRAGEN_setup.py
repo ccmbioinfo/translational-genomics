@@ -334,14 +334,23 @@ def add_sample_inputs(
         if not Path(STR).exists():
             raise FileNotFoundError(f"STR file does not exist: {STR}")
         if not Path(metrics).exists():
-            try:
-                metrics = glob.glob(f"{dragen_results_dir_sample}/{lims}.metrics.tsv")[0] # sometimes the metrics file is per-batch
-                metrics = pd.read_csv(metrics, sep="\t")
-                metrics = metrics[metrics["#sample"] == sequence_id]
-                metrics.to_csv(f"{dragen_results_dir_sample}/{sequence_id}.metrics.tsv", sep="\t", index=False)
-                metrics = dragen_results_dir_sample / f"{sequence_id}.metrics.tsv"
-            except IndexError:
-                raise FileNotFoundError(f"metrics file does not exist: {metrics}")
+            batch_metrics = glob.glob(f"{dragen_results_dir_sample}/{lims}.metrics.tsv")
+            if batch_metrics:
+                metrics_df = pd.read_csv(batch_metrics[0], sep="\t")
+                metrics_df = metrics_df[metrics_df["#sample"] == sequence_id]
+                metrics_df.to_csv(metrics, sep="\t", index=False)
+            else:
+                mapping_metrics = dragen_results_dir_sample / f"{sequence_id}.mapping_metrics.csv"
+                coverage_metrics = dragen_results_dir_sample / f"{sequence_id}.wgs_coverage_metrics.csv"
+                converter = Path(__file__).with_name("convert_dragen_metrics.py")
+                _run([
+                    sys.executable,
+                    str(converter),
+                    str(mapping_metrics),
+                    str(coverage_metrics),
+                    "--output",
+                    str(metrics),
+                ])
         out.write(f"{sequence_id}\t{CRAM}\t{STR}\t{metrics}\n")
 
 
@@ -410,7 +419,7 @@ def main(argv: list[str]) -> int:
         sequence_id = _strip_cr(r.sequence_id)
 
         family_norm = normalize_family_id(family)
-        family_pchseq = r.family_pchseq
+        family_pchseq = r.family_pchseq if cphi else family_norm
         family_dir = analysis_dir / family_norm / f"DRAGEN_{today}"
 
         logger.info("Processing family=%s (norm=%s, pchseq=%s, sample=%s)", family, family_norm, family_pchseq, sequence_id)
