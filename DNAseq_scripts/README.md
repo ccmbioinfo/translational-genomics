@@ -25,14 +25,15 @@ Usage:
 `python3 HPO_excel_to_text.py`
 
 ### query_files_from_irods.sh
-A bash script that queries the iRods paths for crg2-pacbio input files, such as the small variant VCFs, BAMs, etc. 
-- Takes two arguments:
+A bash script that queries iRODS for PacBio or DRAGEN input files.
+- Takes three arguments:
     - `LIMSID`: sequencing batch ID, e.g. COS30304
     - `project`: i.e. DECODER or genesteps
-- Outputs filepaths to /hpf/largeprojects/tgnode/sandbox/mcouse_analysis/files_from_irods/${PROJECT}/iRods_paths/${LIMSID}_PacBio_files.txt
+    - `pipeline`: `pacbio` or `dragen`
+- Outputs filepaths to `/hpf/largeprojects/tgnode/sandbox/mcouse_analysis/files_from_irods/${PROJECT}/iRods_paths/${LIMSID}_PacBio_files.txt` or `${LIMSID}_DRAGEN_files.txt`.
 
 Usage: 
-`sh query_files_from_irods.sh <LIMSID> <project>`
+`sh query_files_from_irods.sh <LIMSID> <project> <pacbio|dragen>`
 
 ### PacBio_setup.sh
 A bash script that calls `PacBio_setup.py` to set up analysis directories and configuration for PacBio LRWGS processing:
